@@ -18,6 +18,7 @@ class OrderService:
     def list_proposals(
             db: Session, status: str | None, limit: int, offset: int,
             days: int | None = None,
+            category: str | None = None,
     ) -> dict:
         from datetime import datetime, timedelta
         query = db.query(OrderProposal)
@@ -29,10 +30,14 @@ class OrderService:
         if days is not None:
             cutoff = datetime.now() - timedelta(days=days)
             query = query.filter(OrderProposal.created_at >= cutoff)
+        if category:
+            query = query.filter(OrderProposal.category == category)
         total = query.count()
         items = query.order_by(OrderProposal.created_at.desc()).offset(offset).limit(limit).all()
+        total_pages = max(1, (total + limit - 1) // limit)
+        page = (offset // limit) + 1 if limit > 0 else 1
         return {
-            "total": total, "offset": offset, "limit": limit,
+            "total": total, "page": page, "page_size": limit, "total_pages": total_pages,
             "items": [OrderService._serialize(p) for p in items],
         }
 

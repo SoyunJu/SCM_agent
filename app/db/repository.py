@@ -284,6 +284,7 @@ def create_admin_user(
         role=role,
         slack_user_id=slack_user_id,
         email=email,
+        is_active=True,
     )
     db.add(record)
     db.commit()

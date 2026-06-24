@@ -293,14 +293,19 @@ export const getOrders = (params?: {
     days?:      number;
     page?:      number;
     page_size?: number;
+    category?:  string;
 }) => {
     const p = new URLSearchParams();
     if (params?.status)    p.append("status",    params.status);
     if (params?.days)      p.append("days",      String(params.days));
     if (params?.page)      p.append("page",      String(params.page));
     if (params?.page_size) p.append("page_size", String(params.page_size));
+    if (params?.category)  p.append("category",  params.category);
     return apiClient.get(`/scm/sheets/orders?${p}`);
 };
+
+export const getOrdersSummary = () =>
+    apiClient.get("/scm/sheets/orders/summary");
 
 // --- Admin Users ---
 export const getAdminUsers = () =>

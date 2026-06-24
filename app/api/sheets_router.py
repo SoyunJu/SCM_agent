@@ -110,15 +110,43 @@ async def get_stock(
         return {"total": 0, "page": 1, "page_size": page_size, "total_pages": 0, "items": []}
 
 
+@router.get("/orders/summary")
+async def get_orders_summary(
+        current_user: Annotated[TokenData, Depends(get_current_user)],
+        db: Session = Depends(get_db),
+):
+    """발주 관리 헤더용 전체 상태별 카운트 (필터 무관하게 항상 전체 집계)"""
+    try:
+        from app.sheets.reader import read_orders
+        df = read_orders()
+        if df.empty:
+            return {"발주완료": 0, "입고중": 0, "입고완료": 0, "반품": 0, "total": 0, "categories": []}
+
+        counts = {}
+        for s in ["발주완료", "입고중", "입고완료", "반품"]:
+            counts[s] = int((df.get("상태", pd.Series()) == s).sum()) if "상태" in df.columns else 0
+        counts["total"] = len(df)
+
+        categories = []
+        if "카테고리" in df.columns:
+            categories = sorted(df["카테고리"].dropna().unique().tolist())
+
+        return {**counts, "categories": categories}
+    except Exception as e:
+        logger.error(f"주문 요약 조회 실패: {e}")
+        return {"발주완료": 0, "입고중": 0, "입고완료": 0, "반품": 0, "total": 0, "categories": []}
+
+
 @router.get("/orders")
 async def get_orders(
         current_user: Annotated[TokenData, Depends(get_current_user)],
         db: Session = Depends(get_db),
         status: str | None = None, days: int = 90,
         page: int = 1, page_size: int = 50,
+        category: str | None = None,
 ):
     try:
-        return SheetService.get_orders(db, status, days, page, page_size)
+        return SheetService.get_orders(db, status, days, page, page_size, category)
     except Exception as e:
         logger.error(f"주문 조회 실패: {e}")
         return {"total": 0, "page": 1, "page_size": page_size, "total_pages": 0, "items": []}
