@@ -290,10 +290,11 @@ class SheetService:
             db: Session,
             status: str | None, days: int,
             page: int, page_size: int,
+            category: str | None = None,
     ) -> dict:
         from app.services.order_service import OrderService
         offset = (page - 1) * page_size
-        return OrderService.list_proposals(db, status, limit=page_size, offset=offset, days=days)
+        return OrderService.list_proposals(db, status, limit=page_size, offset=offset, days=days, category=category)
 
 
     # --- 통계 ---

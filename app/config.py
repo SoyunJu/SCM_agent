@@ -90,7 +90,7 @@ logger.remove()
 logger.add(
     sys.stdout,
     level=settings.log_level,
-    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level}</level> | <cyan>{name}</cyan> - {message}"
+    format="<green>{time:YYYY-MM-DD HH:mm:ss Z}</green> | <level>{level}</level> | <cyan>{name}</cyan> - {message}"
 )
 logger.add(
     "logs/scm_agent_{time:YYYY-MM-DD}.log",

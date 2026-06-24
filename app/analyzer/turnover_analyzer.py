@@ -82,8 +82,8 @@ def calc_inventory_turnover(
 
     # 타입 정규화
     out["상품코드"]   = out["상품코드"].astype(str)
-    out["상품명"]     = out["상품명"].fillna("").astype(str)
-    out["카테고리"]   = out["카테고리"].fillna("").astype(str)
+    out["상품명"]   = out["상품명"].fillna("데이터 없음").replace("", "데이터 없음").astype(str)
+    out["카테고리"] = out["카테고리"].fillna("Default").replace("", "Default").astype(str)
     out["기간판매량"] = out["기간판매량"].astype(int)
     out["현재재고"]   = out["현재재고"].astype(int)
     out["회전율"]     = out["회전율"].astype(float).round(2)

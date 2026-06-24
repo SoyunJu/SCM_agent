@@ -17,7 +17,7 @@ DEFAULT_SETTINGS: dict[str, tuple[str, str]] = {
     "SHEETS_CACHE_TTL":            ("300",  "Google Sheets 캐시 유효 시간 (초)"),
     "ALERT_CHANNEL":               ("slack","알림 채널 (slack | email | both)"),
     "ALERT_MIN_SEVERITY":          ("high", "알림 최소 심각도 (low | medium | high | critical)"),
-    "AUTO_ORDER_MIN_SEVERITY":     ("high",  "자동발주 에이전트 실행 최소 심각도 (low | medium | high | critical)"),
+    "AUTO_ORDER_MIN_SEVERITY":     ("medium",  "자동발주 에이전트 실행 최소 심각도 (low | medium | high | critical)"),
     "AUTO_ORDER_APPROVAL":            ("false",   "발주 자동 승인 여부 (true=즉시승인 | false=승인대기)"),
     "ORDER_AUTO_APPROVE_LIMIT":       ("100000",  "자동 승인 한도 금액 (원, 이하 금액은 즉시 승인)"),
     "ORDER_MANAGER_APPROVAL_LIMIT":   ("1000000", "SUPERADMIN 승인 한도 금액 (원, 이상 금액은 최고관리자 승인)"),

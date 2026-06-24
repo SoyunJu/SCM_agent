@@ -84,10 +84,12 @@ def run_demand_forecast_all(
         current_stock = stock_map.get(code, 0)
         shortage      = max(0, forecast_qty - current_stock)
 
+        _name = str(getattr(row, "상품명", "")).strip()
+        _cat  = str(getattr(row, "카테고리", "")).strip()
         results.append({
             "product_code":  code,
-            "product_name":  str(getattr(row, "상품명", "")),
-            "category":      str(getattr(row, "카테고리", "")),
+            "product_name":  _name if _name and _name not in ("nan", "None", "NaN") else "데이터 없음",
+            "category":      _cat  if _cat  and _cat  not in ("nan", "None", "NaN") else "Default",
             "daily_avg":     daily_avg,
             "forecast_qty":  forecast_qty,
             "forecast_days": forecast_days,

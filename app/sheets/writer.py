@@ -82,6 +82,47 @@ def upsert_master_from_excel(df_source: pd.DataFrame) -> None:
 
 
 
+def upsert_master_from_stock(df_stock: pd.DataFrame) -> None:
+    """재고현황 sheet의 상품코드를 상품마스터에 upsert (상품명 없으면 '데이터 없음', 카테고리 없으면 'Default')"""
+    with _get_lock("상품마스터"):
+        try:
+            spreadsheet = get_spreadsheet()
+            ws = spreadsheet.worksheet("상품마스터")
+            existing = ws.get_all_records()
+            existing_codes = {str(r["상품코드"]) for r in existing} if existing else set()
+
+            df = df_stock.copy()
+            df["상품코드"] = df["상품코드"].astype(str)
+
+            new_products = (
+                df[~df["상품코드"].isin(existing_codes)]
+                [["상품코드"]]
+                .drop_duplicates("상품코드")
+            )
+            if new_products.empty:
+                return
+
+            new_products = new_products.copy()
+            # 재고현황에 상품명이 있으면 사용, 없으면 '데이터 없음'
+            if "상품명" in df.columns:
+                name_map = dict(zip(df["상품코드"], df["상품명"]))
+                new_products["상품명"] = new_products["상품코드"].map(name_map)
+                new_products["상품명"] = new_products["상품명"].apply(
+                    lambda v: "데이터 없음" if str(v).strip() in ("", "nan", "None", "NaN") else str(v)
+                )
+            else:
+                new_products["상품명"] = "데이터 없음"
+
+            new_products["카테고리"] = "Default"
+            new_products["안전재고기준"] = 10
+            rows = new_products[["상품코드", "상품명", "카테고리", "안전재고기준"]].values.tolist()
+            ws.append_rows(rows, value_input_option="USER_ENTERED")
+            _invalidate("상품마스터")
+            logger.info(f"상품마스터 신규 추가 (재고현황 기준): {len(rows)}건")
+        except Exception as e:
+            logger.error(f"상품마스터 upsert (재고현황) 실패: {e}")
+
+
 def write_stock_upsert(df_crawled: pd.DataFrame) -> None:
     with _get_lock("재고현황"):
         try:

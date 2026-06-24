@@ -91,7 +91,7 @@ def _load_dataframes_from_db(db) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFra
 def sync_sheets_only() -> dict:
     """크롤러 결과 + Excel → Sheets → DB 전체 동기화"""
     logger.info("===== Sheets 동기화 시작 =====")
-    from app.sheets.writer import write_stock_upsert, upsert_master_from_excel
+    from app.sheets.writer import write_stock_upsert, upsert_master_from_excel, upsert_master_from_stock
     from app.sheets.writer import write_sales
 
     df_crawled = _get_crawled_df()
@@ -111,6 +111,15 @@ def sync_sheets_only() -> dict:
             upsert_master_from_excel(df_stock_excel)
         except Exception as e:
             logger.warning(f"엑셀 재고 파싱 스킵: {e}")
+
+    # 재고현황 → 상품마스터 동기화 (상품코드가 마스터에 없으면 추가)
+    try:
+        from app.sheets.reader import read_stock
+        df_stock_sheets = read_stock()
+        if not df_stock_sheets.empty:
+            upsert_master_from_stock(df_stock_sheets)
+    except Exception as e:
+        logger.warning(f"재고현황→상품마스터 동기화 실패(스킵): {e}")
 
     db = SessionLocal()
     try:

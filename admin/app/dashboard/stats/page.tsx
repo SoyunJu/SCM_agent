@@ -364,13 +364,16 @@ export default function StatsPage() {
         ].filter((d) => d.value > 0)
         : [];
 
-    const abcSummary = ["A", "B", "C"].map((g) => ({
-        grade: g,
-        count: abcData.filter((i) => i.등급 === g).length,
-        ratio: abcData.filter((i) => i.등급 === g)
-            .reduce((s: number, i: any) => s + (i.매출비율 ?? 0), 0)
-            .toFixed(1),
-    }));
+    const totalSales = abcData.reduce((s: number, i: any) => s + (i.매출합계 ?? 0), 0);
+    const abcSummary = ["A", "B", "C"].map((g) => {
+        const items = abcData.filter((i: any) => i.등급 === g);
+        const gradeSales = items.reduce((s: number, i: any) => s + (i.매출합계 ?? 0), 0);
+        return {
+            grade: g,
+            count: items.length,
+            ratio: totalSales > 0 ? ((gradeSales / totalSales) * 100).toFixed(1) : "0.0",
+        };
+    });
 
     // 클라이언트 사이드 검색 필터
     const filteredDemand   = demandData;

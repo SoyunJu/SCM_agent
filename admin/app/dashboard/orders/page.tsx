@@ -7,6 +7,7 @@ import {
     createInspection,
     generateProposals,
     getOrders,
+    getOrdersSummary,
     getProposals,
     rejectProposal,
     resetProposal,
@@ -46,37 +47,30 @@ function OrdersTab() {
     const [total, setTotal]           = useState(0);
     const [isReadonly, setIsReadonly] = useState(false);
     const [summaryCounts, setSummaryCounts] = useState<Record<string, number>>({});
+    const [categoryFilter, setCategoryFilter] = useState<string>("");
+    const [categories, setCategories] = useState<string[]>([]);
 
-    // 상태별 총계 (APPROVED = 발주완료, 입고 대기 의미)
+    // 전체 상태별 카운트 (필터 무관하게 항상 전체 집계)
     useEffect(() => {
-        const loadCounts = async () => {
-            try {
-                const [all, approved, pending, rejected] = await Promise.all([
-                    getOrders({ page: 1, page_size: 1 }),
-                    getOrders({ status: "APPROVED", page: 1, page_size: 1 }),
-                    getOrders({ status: "PENDING",  page: 1, page_size: 1 }),
-                    getOrders({ status: "REJECTED", page: 1, page_size: 1 }),
-                ]);
-                setSummaryCounts({
-                    전체:   all.data.total      ?? 0,
-                    승인:   approved.data.total ?? 0,
-                    대기:   pending.data.total  ?? 0,
-                    거절:   rejected.data.total ?? 0,
-                });
-            } catch {
-                // 카드 숫자 없이 표시
-            }
-        };
-        loadCounts();
+        getOrdersSummary().then((res) => {
+            setSummaryCounts({
+                전체:   res.data["total"]   ?? 0,
+                발주완료: res.data["발주완료"] ?? 0,
+                입고중:   res.data["입고중"]   ?? 0,
+                입고완료: res.data["입고완료"] ?? 0,
+                반품:     res.data["반품"]     ?? 0,
+            });
+            setCategories(res.data.categories ?? []);
+        }).catch(() => {});
     }, []);
 
     const fetchData = async () => {
         setLoading(true);
         try {
             const statusMap: Record<string, string | undefined> = {
-                전체: undefined, 승인: "APPROVED", 대기: "PENDING", 거절: "REJECTED",
+                전체: undefined, 발주완료: "발주완료", 입고중: "입고중", 입고완료: "입고완료", 반품: "반품",
             };
-            const res = await getOrders({ status: statusMap[tab], page, page_size: pageSize });
+            const res = await getOrders({ status: statusMap[tab], page, page_size: pageSize, category: categoryFilter || undefined });
             setOrders(res.data.items ?? []);
             setTotalPages(res.data.total_pages ?? 1);
             setTotal(res.data.total ?? 0);
@@ -93,25 +87,28 @@ function OrdersTab() {
 
     useEffect(() => {
         setIsReadonly(localStorage.getItem("user_role") === "readonly");
+        setPage(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tab, categoryFilter]);
+
+    useEffect(() => {
         fetchData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tab, page, pageSize]);
+    }, [tab, page, pageSize, categoryFilter]);
 
-    const STATUS_TABS = ["전체", "승인", "대기", "거절"] as const;
+    const ORDER_STATUS_TABS = ["전체", "발주완료", "입고중", "입고완료", "반품"] as const;
     const STATUS_COLOR: Record<string, string> = {
-        APPROVED: "text-green-600 bg-green-50",
-        PENDING:  "text-yellow-600 bg-yellow-50",
-        REJECTED: "text-red-500 bg-red-50",
-    };
-    const STATUS_KOR: Record<string, string> = {
-        APPROVED: "승인", PENDING: "대기", REJECTED: "거절",
+        발주완료: "text-blue-600 bg-blue-50",
+        입고중:   "text-yellow-600 bg-yellow-50",
+        입고완료: "text-green-600 bg-green-50",
+        반품:     "text-red-500 bg-red-50",
     };
 
     return (
         <div className="space-y-6">
             {/* 상태 카드 */}
-            <div className="grid grid-cols-4 gap-4">
-                {(["전체", "승인", "대기", "거절"] as const).map((s) => (
+            <div className="grid grid-cols-5 gap-4">
+                {(["전체", "발주완료", "입고중", "입고완료", "반품"] as const).map((s) => (
                     <button
                         key={s}
                         onClick={() => { setTab(s); setPage(1); }}
@@ -125,7 +122,7 @@ function OrdersTab() {
 
             {/* 탭 필터 */}
             <div className="flex gap-2 flex-wrap items-center">
-                {STATUS_TABS.map((t) => (
+                {ORDER_STATUS_TABS.map((t) => (
                     <button
                         key={t}
                         onClick={() => { setTab(t); setPage(1); }}
@@ -136,6 +133,16 @@ function OrdersTab() {
                         {t}
                     </button>
                 ))}
+                {categories.length > 0 && (
+                    <select
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value)}
+                        className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none"
+                    >
+                        <option value="">전체 카테고리</option>
+                        {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                )}
                 <span className="flex items-center text-xs text-gray-400 ml-2">총 {total}건</span>
                 <select
                     value={pageSize}
@@ -199,7 +206,7 @@ function OrdersTab() {
                             <td className="px-6 py-3 text-gray-500 text-xs">{order.created_at?.slice(0, 16) ?? "—"}</td>
                             <td className="px-6 py-3 text-center">
                                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_COLOR[order.status] ?? "bg-gray-100 text-gray-500"}`}>
-                                    {STATUS_KOR[order.status] ?? order.status}
+                                    {order.status}
                                 </span>
                             </td>
                         </tr>
