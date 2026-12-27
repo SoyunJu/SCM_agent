@@ -111,27 +111,18 @@ Docker Compose
 ---
 
 ## 아키텍처
-```
-Google Sheets
-     │  gspread (양방향 동기화)
-     ▼
-┌─────────────────────────────────────────┐
-│              FastAPI Server             │
-│                                         │
-│  Router → Service Layer → Repository   │
-│     ↓                                   │
-│  SSE 실시간 알림 (이상징후·보고서 완료)    │
-└────────────────┬────────────────────────┘
-                 │ Celery Task
-        ┌────────▼────────┐
-        │  RabbitMQ Queue │
-        │  Celery Worker  │◄── Beat (주기 스케줄)
-        └────────┬────────┘
-                 │
-     ┌───────────┼───────────┐
-     ▼           ▼           ▼
-  MariaDB      Redis       Slack / Email
-  (SoT)     (캐시·락)      (알림 발송)
+```mermaid
+flowchart TB
+    GS[Google Sheets] <-->|gspread 양방향 동기화| API
+    UI[Next.js 관리자 대시보드] <-->|REST · SSE| API
+    API[FastAPI<br/>Router → Service → Repository] -->|Celery Task| Q[RabbitMQ]
+    BEAT[Celery Beat<br/>주기 스케줄] --> Q
+    Q --> W[Celery Worker<br/>분석 · 보고서 · 발주]
+    API <--> DB[(MariaDB<br/>SoT)]
+    W <--> DB
+    API <--> R[(Redis<br/>캐시 · 분산락)]
+    W <--> R
+    W --> N[Slack · Email 알림]
 ```
 
 ---
@@ -159,8 +150,8 @@ Beat 주기 동기화와 수동 트리거가 동시에 실행되는 race conditi
 
 ### 1. 저장소 클론
 ```bash
-git clone https://github.com/your-repo/scm-agent.git
-cd scm-agent
+git clone https://github.com/SoyunJu/SCM_agent.git
+cd SCM_agent
 ```
 
 ### 2. 환경 변수 설정
